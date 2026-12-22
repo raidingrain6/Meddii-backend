@@ -1,57 +1,55 @@
-# Sample Hardhat 3 Beta Project (`node:test` and `viem`)
+# Medichain smart contract
 
-This project showcases a Hardhat 3 Beta project using the native Node.js test runner (`node:test`) and the `viem` library for Ethereum interactions.
+The Solidity contract behind [Medichain](https://github.com/raidingrain6/Meddii), a prototype medical records app where patients control which doctors can add to their records.
 
-To learn more about the Hardhat 3 Beta, please visit the [Getting Started guide](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3). 
+**On Sepolia:** [`0xdbc2a48055c087d5417db7fd8f1831c8779f9cec`](https://sepolia.etherscan.io/address/0xdbc2a48055c087d5417db7fd8f1831c8779f9cec)
 
-## Project Overview
+## Who can do what
 
-This example project includes:
+| Role | Functions |
+|---|---|
+| **Admin** (whoever deploys the contract) | `verifyDoctor`, `revokeDoctor` |
+| **Patient** | `setProfile`, `grantAccess`, `revokeAccess`, `getMyAuthorizedDoctors` |
+| **Verified doctor with the patient's permission** | `addRecord` |
+| **Anyone** | `getAllDoctors`, `getAllPatients`, `getPatientProfile`, `getPatientPublicKey`, `getRecords` |
 
-- A simple Hardhat configuration file.
-- Foundry-compatible Solidity unit tests.
-- TypeScript integration tests using [`node:test`](nodejs.org/api/test.html), the new Node.js native test runner, and [`viem`](https://viem.sh/).
-- Examples demonstrating how to connect to different types of networks, including locally simulating OP mainnet.
+- A patient can only grant access to a doctor the admin has verified.
+- Files aren't stored on the chain. Each record holds an IPFS content ID, a filename, a timestamp and the doctor's address.
+- Verifying doctors, updating profiles, changing access and adding records all emit events.
 
-## Usage
+## Built with
 
-### Running Tests
+Solidity 0.8.28, Hardhat 3, viem and TypeScript.
 
-To run all the tests in the project, execute the following command:
+## Run it locally
 
-```shell
-npx hardhat test
+You need Node.js 22.18 or newer.
+
+```bash
+npm install
+npx hardhat compile
+npx hardhat node
 ```
 
-You can also selectively run the Solidity or `node:test` tests:
+Leave that running. In a second terminal, deploy the contract and add sample data:
 
-```shell
-npx hardhat test solidity
-npx hardhat test nodejs
+```bash
+node scripts/deploy_standalone.ts
 ```
 
-### Make a deployment to Sepolia
+The script deploys the contract, verifies a sample doctor, creates a sample patient, grants the doctor access and adds one record. On a fresh local chain the address is `0x5FbDB2315678afecb367f032d93F642f64180aa3`, which is what the web app expects.
 
-This project includes an example Ignition module to deploy the contract. You can deploy this module to a locally simulated chain or to Sepolia.
+The script uses Hardhat's public test accounts. Never use those accounts on a real network.
 
-To run the deployment to a local chain:
+## Project layout
 
-```shell
-npx hardhat ignition deploy ignition/modules/Counter.ts
+```
+contracts/Medichain.sol         the contract
+scripts/deploy_standalone.ts    local deploy and sample data
+ignition/modules/Medichain.ts   Hardhat Ignition module
+test/Medichain.test.ts          doctor verification test
 ```
 
-To run the deployment to Sepolia, you need an account with funds to send the transaction. The provided Hardhat configuration includes a Configuration Variable called `SEPOLIA_PRIVATE_KEY`, which you can use to set the private key of the account you want to use.
+## Current limits
 
-You can set the `SEPOLIA_PRIVATE_KEY` variable using the `hardhat-keystore` plugin or by setting it as an environment variable.
-
-To set the `SEPOLIA_PRIVATE_KEY` config variable using `hardhat-keystore`:
-
-```shell
-npx hardhat keystore set SEPOLIA_PRIVATE_KEY
-```
-
-After setting the variable, you can run the deployment with the Sepolia network:
-
-```shell
-npx hardhat ignition deploy --network sepolia ignition/modules/Counter.ts
-```
+This is a student prototype and hasn't been audited. **Don't use it with real medical data.** Everything in the contract is publicly readable, including patient profiles and medical history. Permissions only control who can add records.
